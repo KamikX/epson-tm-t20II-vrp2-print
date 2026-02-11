@@ -9,16 +9,27 @@ import configparser
 ESC_INIT = b"\x1b@"
 ESC_ALIGN_LEFT = b"\x1ba\x00"
 
+def app_dir():
+    if getattr(sys,"frozen", False ):
+        return Path(sys.executable).resolve().parent
+    
+    return Path(__file__).resolve().parent 
+    
+def config_path():
+    return app_dir() /  "config.ini" 
+
 def load_config():
     cfg = configparser.ConfigParser()
+    cfg_path = config_path()
 
-    cfg_path = Path(__file__).with_name("config.ini")
+    #cfg_path = Path(__file__).with_name("config.ini")
     if cfg_path.exists():
         cfg.read(cfg_path, encoding="utf-8")
 
     # defaulty (fallback)
     printer_ip = cfg.get("printer", "ip", fallback="192.168.98.159")
     printer_port = cfg.getint("printer", "port", fallback=9100)
+    gs_comand = cfg.get("ghostscript", "command", fallback="gswin64c")
 
     dpi = cfg.getint("print", "dpi", fallback=203)
     width_dots = cfg.getint("print", "width_dots", fallback=576)
@@ -28,15 +39,16 @@ def load_config():
     return {
         "ip": printer_ip,
         "port": printer_port,
+        "gs_comand": gs_comand,
         "dpi": dpi,
         "width_dots": width_dots,
         "width_points": width_points,
     }
 
-def run_ghostscript_pdf_to_pbm(pdf: Path, out_pbm: Path, dpi: int, width_points: float) -> None:
+def run_ghostscript_pdf_to_pbm(gs_comand: str, pdf: Path, out_pbm: Path, dpi: int, width_points: float) -> None:
 
     gs_cmd = [
-        "gswin64c",
+        f"{gs_comand}",
         "-sDEVICE=pbmraw",
         f"-r{dpi}",
         "-dBATCH",
@@ -118,7 +130,7 @@ def print_pbm_to_printer(pbm_path: Path, printer_ip: str, printer_port: int) -> 
     stripe_h = 256
     row_bytes = (w + 7) // 8
 
-    with socket.create_connection((printer_ip, printer_port), timeout=5) as sock:
+    with socket.create_connection((printer_ip, printer_port), timeout=15) as sock:
             sock.sendall(ESC_INIT + ESC_ALIGN_LEFT)
 
             for y in range(0, h, stripe_h):
@@ -207,6 +219,12 @@ def main():
         printer_port = cfg["port"]
         dpi = cfg["dpi"]
         width_points = cfg["width_points"]
+        gs_comand = cfg["gs_comand"]
+        
+        print(f"APP DIR: {app_dir()}")
+        print(f"CONFIG PATH: {config_path()}")
+        print(f"Ghostscript command: {gs_comand}")
+        print(f"Printer IP: {printer_ip} port: {printer_port}")
 
         if len(sys.argv) >= 2:
             pdf = Path(sys.argv[1]).expanduser().resolve()
@@ -217,7 +235,7 @@ def main():
             raise FileNotFoundError(f"PDF neexistuje: {pdf}")
 
         pbm = pdf.with_suffix(".pbm")  # vytvorí receipt.pbm vedľa PDF
-        run_ghostscript_pdf_to_pbm(pdf, pbm, dpi, width_points)
+        run_ghostscript_pdf_to_pbm(gs_comand,pdf, pbm, dpi, width_points)
         print_pbm_to_printer(pbm, printer_ip, printer_port)
 
         # voliteľne: zmazať PBM po tlači

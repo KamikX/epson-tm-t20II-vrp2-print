@@ -14,10 +14,10 @@ Obísť driver a tlačiť natívne cez ESC/POS raster (PDF → bitmapa 203 DPI �
 
 - VRP2 nastavit tlac na: blocek **80mm bez okrajov**
 - Na zariadeni
-  - naisntalovat `GhostXPS 10.06.0 for Windows (64 bit) AGPL` (neobsahuje escpos driver)
+  - naisntalovat `GhostXPS 10.06.0 for Windows (64/32 bit) AGPL` (neobsahuje escpos driver)
   - nastavit env PATH na `C:\Program Files\gs\gs10.06.0\bin`
-  - test ci je dostupny gswin64c --version
-  - nastavit config.ini (spravna IP adresa)
+  - test ci je dostupny `gswin64c --version` / `gswin32c --version`
+  - nastavit config.ini (spravna IP adresa, port, verzia ghostscript)
 
 ### Pouzitie
 
